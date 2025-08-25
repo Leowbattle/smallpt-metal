@@ -17,14 +17,22 @@ struct Ray {
     }
 };
 
-bool hit_sphere(float3 center, float radius, Ray r, thread float& t) {
-    float3 oc = center - r.origin;
+struct Sphere {
+    float3 center;
+    float radius;
+    
+    Sphere(float3 center, float radius) : center(center), radius(radius) {}
+};
+
+bool ray_sphere(Ray r, Sphere sphere, thread float& t) {
+    float3 oc = sphere.center - r.origin;
     float a = dot(r.direction, r.direction);
     float b = -2.0 * dot(r.direction, oc);
-    float c = dot(oc, oc) - radius*radius;
+    float c = dot(oc, oc) - sphere.radius*sphere.radius;
     float discriminant = b*b - 4*a*c;
     if (discriminant >= 0) {
         t = (-b - sqrt(discriminant)) / (2 * a);
+        if (t < 0) return false;
         return true;
     }
     return false;
@@ -35,6 +43,12 @@ float3 sky_color(Ray r) {
     float a = 0.5*(unit_direction.y + 1.0);
     return (1.0-a)*float3(1.0, 1.0, 1.0) + a*float3(0.5, 0.7, 1.0);
 }
+
+#define NUM_SPHERES 2
+constant Sphere spheres[NUM_SPHERES] = {
+    Sphere(float3(0, 0, -1), 0.5),
+    Sphere(float3(0, -100.5, -1), 100)
+};
 
 kernel void rt_main(uint2 xy [[thread_position_in_grid]],
                     texture2d<float, access::write> color [[texture(0)]]) {
@@ -59,18 +73,25 @@ kernel void rt_main(uint2 xy [[thread_position_in_grid]],
     ray.origin = camPos;
     ray.direction = forward + uv.x * aspect_ratio * right + uv.y * up;
     
-    float3 sphereC = float3(0, 0, 0);
-    float t;
-    if (hit_sphere(sphereC, 0.5f, ray, t)) {
-        float3 p = ray.at(t);
-        float3 n = normalize(p - sphereC);
-        color.write(float4(0.5f * (n + 1), 1.0f), xy);
+    float minT = INFINITY;
+    int sphereId = -1;
+    for (int i = 0; i < NUM_SPHERES; i++) {
+        float t;
+        if (ray_sphere(ray, spheres[i], t)) {
+            if (t < minT) {
+                minT = t;
+                sphereId = i;
+            }
+        }
     }
-    else {
+    if (sphereId == -1) {
         color.write(float4(sky_color(ray), 1.0f), xy);
     }
-    
-//    color.write(float4(ray.direction, 1.0f), xy);
+    else {
+        float3 p = ray.at(minT);
+        float3 n = normalize(p - spheres[sphereId].center);
+        color.write(float4(0.5f * (n + 1), 1.0f), xy);
+    }
 }
 
 struct VertexOut {

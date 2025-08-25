@@ -6,21 +6,23 @@
 //
 
 import Cocoa
+import Metal
+import MetalKit
 
 class ViewController: NSViewController {
-
+    @IBOutlet var mtkView: MTKView!
+    var renderer: Renderer!
+    
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        // Do any additional setup after loading the view.
+        mtkView.device = MTLCreateSystemDefaultDevice()
+        renderer = Renderer(device: mtkView.device!)
+        mtkView.delegate = renderer
+        mtkView.enableSetNeedsDisplay = false
+        mtkView.isPaused = false
+        
+        renderer.mtkView(mtkView, drawableSizeWillChange: mtkView.drawableSize)
     }
-
-    override var representedObject: Any? {
-        didSet {
-        // Update the view, if already loaded.
-        }
-    }
-
-
 }
 

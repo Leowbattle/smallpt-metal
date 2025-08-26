@@ -19,7 +19,7 @@ class Renderer : NSObject, MTKViewDelegate {
     
     var randomTexture: MTLTexture!
     
-    var tex: MTLTexture!
+    var tex: [MTLTexture] = []
     var rtPipe: MTLComputePipelineState!
     var copyPipe: MTLRenderPipelineState!
     
@@ -46,7 +46,10 @@ class Renderer : NSObject, MTKViewDelegate {
         
         let texDesc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba32Float, width: width, height: height, mipmapped: false)
         texDesc.usage = .shaderRead.union(.shaderWrite)
-        tex = device.makeTexture(descriptor: texDesc)
+        tex = [
+            device.makeTexture(descriptor: texDesc)!,
+            device.makeTexture(descriptor: texDesc)!
+        ]
         
         texDesc.pixelFormat = .r32Uint
         texDesc.usage = .shaderRead
@@ -66,8 +69,9 @@ class Renderer : NSObject, MTKViewDelegate {
         
         let computeEncoder = cmdBuffer.makeComputeCommandEncoder()!
         computeEncoder.setComputePipelineState(rtPipe)
-        computeEncoder.setTexture(tex, index: 0)
-        computeEncoder.setTexture(randomTexture, index: 1)
+        computeEncoder.setTexture(tex[0], index: 0)
+        computeEncoder.setTexture(tex[1], index: 1)
+        computeEncoder.setTexture(randomTexture, index: 2)
         
         var uniforms = Uniforms(frameIndex: frameIndex)
         computeEncoder.setBytes(&uniforms, length: MemoryLayout<Uniforms>.size, index: 0)
@@ -81,13 +85,15 @@ class Renderer : NSObject, MTKViewDelegate {
         
         let renderEncoder = cmdBuffer.makeRenderCommandEncoder(descriptor: renderPassDescriptor)!
         renderEncoder.setRenderPipelineState(copyPipe)
-        renderEncoder.setFragmentTexture(tex, index: 0)
+        renderEncoder.setFragmentTexture(tex[0], index: 0)
         renderEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
         renderEncoder.endEncoding()
         
         let drawable = view.currentDrawable!
         cmdBuffer.present(drawable)
         cmdBuffer.commit()
+        
+        tex.swapAt(0, 1)
         
         frameIndex += 1
     }

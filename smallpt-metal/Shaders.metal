@@ -144,7 +144,8 @@ RayHit raytrace(Ray ray) {
 kernel void rt_main(uint2 xy [[thread_position_in_grid]],
                     constant Uniforms& uniforms [[buffer(0)]],
                     texture2d<float, access::write> tex [[texture(0)]],
-                    texture2d<unsigned int> randomTex [[texture(1)]]) {
+                    texture2d<float> prevTex [[texture(1)]],
+                    texture2d<unsigned int> randomTex [[texture(2)]]) {
     uint width = tex.get_width();
     uint height = tex.get_height();
     float aspect_ratio = (float)width / (float)height;
@@ -195,6 +196,15 @@ kernel void rt_main(uint2 xy [[thread_position_in_grid]],
         
         ray.origin = p + n * 1e-3f;
         ray.direction = worldSpaceSampleDirection;
+    }
+    
+    // Average this frame's sample with all of the previous frames.
+    if (uniforms.frameIndex > 0) {
+        float3 prevColor = prevTex.read(xy).xyz;
+        prevColor *= uniforms.frameIndex;
+
+        color += prevColor;
+        color /= (uniforms.frameIndex + 1);
     }
     
     tex.write(float4(color, 1.0f), xy);

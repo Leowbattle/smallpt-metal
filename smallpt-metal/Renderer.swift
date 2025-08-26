@@ -10,6 +10,8 @@ import Metal
 import MetalKit
 
 class Renderer : NSObject, MTKViewDelegate {
+    var delegate: RendererDelegate?
+    
     let device: MTLDevice
     let queue: MTLCommandQueue!
     let library: MTLLibrary!
@@ -41,6 +43,8 @@ class Renderer : NSObject, MTKViewDelegate {
         self.size = size
         let width = Int(size.width)
         let height = Int(size.height)
+        
+        frameIndex = 0
         
         print(size)
         
@@ -96,5 +100,11 @@ class Renderer : NSObject, MTKViewDelegate {
         tex.swapAt(0, 1)
         
         frameIndex += 1
+        
+        delegate?.frameRendered(renderer: self)
     }
+}
+
+protocol RendererDelegate {
+    func frameRendered(renderer: Renderer)
 }

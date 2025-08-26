@@ -9,7 +9,7 @@ import Cocoa
 import Metal
 import MetalKit
 
-class ViewController: NSViewController {
+class ViewController: NSViewController, RendererDelegate {
     @IBOutlet var mtkView: MTKView!
     var renderer: Renderer!
     
@@ -23,6 +23,14 @@ class ViewController: NSViewController {
         mtkView.isPaused = false
         
         renderer.mtkView(mtkView, drawableSizeWillChange: mtkView.drawableSize)
+        
+        renderer.delegate = self
+    }
+    
+    @IBOutlet weak var samplesLabel: NSTextField!
+    
+    func frameRendered(renderer: Renderer) {
+        samplesLabel.stringValue = "Samples: \(renderer.frameIndex)"
     }
 }
 

@@ -47,13 +47,6 @@ class ViewController: NSViewController, RendererDelegate {
         renderer.frameIndex = 0
     }
     
-    @IBOutlet weak var reflectanceLabel: NSTextField!
-    @IBAction func reflectanceChanged(_ sender: NSSlider) {
-        renderer.frameIndex = 0
-        renderer.reflectance = sender.floatValue
-        reflectanceLabel.stringValue = "Reflectance: \(sender.floatValue)"
-    }
-    
     func frameRendered(renderer: Renderer) {
         samplesLabel.stringValue = "Samples: \(renderer.frameIndex)"
     }

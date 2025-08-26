@@ -744,25 +744,6 @@
                                                 <action selector="sliderMoved:" target="XfG-lQ-9wD" id="uFq-qY-Z8d"/>
                                             </connections>
                                         </slider>
-                                        <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="cfS-eC-22s">
-                                            <rect key="frame" x="0.0" y="116" width="171" height="16"/>
-                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                            <textFieldCell key="cell" lineBreakMode="clipping" title="Reflectance" id="UKx-m8-Rg0">
-                                                <font key="font" metaFont="system"/>
-                                                <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
-                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                            </textFieldCell>
-                                        </textField>
-                                        <slider verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="I7c-l9-XUC">
-                                            <rect key="frame" x="0.0" y="82" width="171" height="28"/>
-                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                            <sliderCell key="cell" continuous="YES" state="on" alignment="left" maxValue="1" doubleValue="0.5" tickMarkPosition="above" sliderType="linear" id="huU-Id-xuR">
-                                                <font key="font" metaFont="system" size="12"/>
-                                            </sliderCell>
-                                            <connections>
-                                                <action selector="reflectanceChanged:" target="XfG-lQ-9wD" id="Ldg-pg-bhe"/>
-                                            </connections>
-                                        </slider>
                                         <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="eWm-dh-kk2">
                                             <rect key="frame" x="-2" y="139" width="136" height="18"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
@@ -783,7 +764,6 @@
                         <outlet property="bouncesLabel" destination="B0u-5N-Egx" id="2yF-Nn-Y9d"/>
                         <outlet property="bouncesSlider" destination="MkR-ld-CMu" id="ECC-gY-I8L"/>
                         <outlet property="mtkView" destination="m2S-Jp-Qdl" id="c7B-wb-DRw"/>
-                        <outlet property="reflectanceLabel" destination="cfS-eC-22s" id="KI1-ux-cvv"/>
                         <outlet property="samplesLabel" destination="vhY-sG-C2x" id="0u5-no-Srs"/>
                     </connections>
                 </viewController>

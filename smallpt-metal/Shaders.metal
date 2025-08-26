@@ -85,11 +85,19 @@ struct Ray {
     }
 };
 
+enum class MaterialType {
+    Diffuse,
+    Metallic
+};
+
 struct Sphere {
     float3 center;
     float radius;
     
-    Sphere(float3 center, float radius) : center(center), radius(radius) {}
+    MaterialType mat;
+    float3 albedo;
+    
+    Sphere(float3 center, float radius, MaterialType mat, float3 albedo) : center(center), radius(radius), mat(mat), albedo(albedo) {}
 };
 
 bool ray_sphere(Ray r, Sphere sphere, thread float& t) {
@@ -112,10 +120,12 @@ float3 sky_color(Ray r) {
     return (1.0-a)*float3(1.0, 1.0, 1.0) + a*float3(0.5, 0.7, 1.0);
 }
 
-#define NUM_SPHERES 2
+#define NUM_SPHERES 4
 constant Sphere spheres[NUM_SPHERES] = {
-    Sphere(float3(0, 0, -1), 0.5),
-    Sphere(float3(0, -100.5, -1), 100)
+    Sphere(float3(0, 0, -1.2), 0.5, MaterialType::Diffuse, float3(0.1, 0.2, 0.5)),
+    Sphere(float3(0, -100.5, -1), 100, MaterialType::Diffuse, float3(0.8, 0.8, 0)),
+    Sphere(float3(-1, 0, -1), 0.5, MaterialType::Metallic, float3(0.8, 0.8, 0.8)),
+    Sphere(float3(1, 0, -1), 0.5, MaterialType::Metallic, float3(0.8, 0.6, 0.2)),
 };
 
 struct RayHit {
@@ -184,20 +194,36 @@ kernel void rt_main(uint2 xy [[thread_position_in_grid]],
             color *= sky_color(ray);
             break;
         }
-        
-        color *= uniforms.reflectance;
-        
         float3 p = ray.at(hit.t);
         float3 n = normalize(p - spheres[hit.id].center);
         
-        r = float2(halton(offset + uniforms.frameIndex, 2 + bounce * 5 + 3),
-                   halton(offset + uniforms.frameIndex, 2 + bounce * 5 + 4));
+        constant Sphere& sphere = spheres[hit.id];
         
-        float3 worldSpaceSampleDirection = sampleCosineWeightedHemisphere(r);
-        worldSpaceSampleDirection = alignHemisphereWithNormal(worldSpaceSampleDirection, n);
+        float3 attenuation;
+        if (sphere.mat == MaterialType::Diffuse) {
+            r = float2(halton(offset + uniforms.frameIndex, 2 + bounce * 5 + 3),
+                       halton(offset + uniforms.frameIndex, 2 + bounce * 5 + 4));
+            
+            float3 worldSpaceSampleDirection = sampleCosineWeightedHemisphere(r);
+            worldSpaceSampleDirection = alignHemisphereWithNormal(worldSpaceSampleDirection, n);
+            
+            ray.origin = p + n * 1e-3f;
+            ray.direction = n + worldSpaceSampleDirection;
+            
+            attenuation = sphere.albedo;
+        }
+        else if (sphere.mat == MaterialType::Metallic) {
+            ray.origin = p + n * 1e-3f;
+            ray.direction = reflect(ray.direction, n);
+            
+            attenuation = sphere.albedo;
+        }
         
-        ray.origin = p + n * 1e-3f;
-        ray.direction = n + worldSpaceSampleDirection;
+        color *= attenuation;
+    }
+    
+    if (bounce == uniforms.maxBounces) {
+        color = float3(0);
     }
     
     if (true) {

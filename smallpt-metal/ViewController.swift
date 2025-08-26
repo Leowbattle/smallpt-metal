@@ -25,9 +25,23 @@ class ViewController: NSViewController, RendererDelegate {
         renderer.mtkView(mtkView, drawableSizeWillChange: mtkView.drawableSize)
         
         renderer.delegate = self
+        
+        bouncesSlider.maxValue = 4
+        bouncesSlider.numberOfTickMarks = Int(bouncesSlider.maxValue + 1)
+        bouncesSlider.integerValue = 3
     }
     
     @IBOutlet weak var samplesLabel: NSTextField!
+    @IBOutlet weak var bouncesSlider: NSSlider!
+    
+    @IBAction func visualiseBounces(_ sender: NSButton) {
+        renderer.visualiseBounces = sender.state == .on ? true : false
+    }
+    
+    @IBAction func sliderMoved(_ sender: Any) {
+        renderer.maxBounces = bouncesSlider.integerValue
+        renderer.frameIndex = 0
+    }
     
     func frameRendered(renderer: Renderer) {
         samplesLabel.stringValue = "Samples: \(renderer.frameIndex)"

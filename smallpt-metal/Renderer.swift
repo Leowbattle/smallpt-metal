@@ -18,6 +18,11 @@ class Renderer : NSObject, MTKViewDelegate {
     
     var size: CGSize = CGSize()
     var frameIndex: UInt32 = 0
+    var maxBounces = 3
+    var visualiseBounces = false
+    
+    var bounceVisPipe: MTLRenderPipelineState!
+    var bounceVisTex: MTLTexture!
     
     var randomTexture: MTLTexture!
     
@@ -37,6 +42,12 @@ class Renderer : NSObject, MTKViewDelegate {
         copyPipeDesc.fragmentFunction = library.makeFunction(name: "copyFragment")!
         copyPipeDesc.colorAttachments[0].pixelFormat = .bgra8Unorm
         copyPipe = try! device.makeRenderPipelineState(descriptor: copyPipeDesc)
+        
+        let bounceVisPipeDesc = MTLRenderPipelineDescriptor()
+        bounceVisPipeDesc.vertexFunction = library.makeFunction(name: "copyVertex")!
+        bounceVisPipeDesc.fragmentFunction = library.makeFunction(name: "visualiseBounces")!
+        bounceVisPipeDesc.colorAttachments[0].pixelFormat = .bgra8Unorm
+        bounceVisPipe = try! device.makeRenderPipelineState(descriptor: bounceVisPipeDesc)
     }
     
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
@@ -62,6 +73,10 @@ class Renderer : NSObject, MTKViewDelegate {
         var randomData: [UInt32] = Array(repeating: 0, count: width * height)
         fill_random(&randomData, Int32(randomData.count))
         randomTexture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: randomData, bytesPerRow: width * 4)
+        
+        texDesc.pixelFormat = .r32Float
+        texDesc.usage = .shaderRead.union(.shaderWrite)
+        bounceVisTex = device.makeTexture(descriptor: texDesc)
     }
     
     func draw(in view: MTKView) {
@@ -76,8 +91,9 @@ class Renderer : NSObject, MTKViewDelegate {
         computeEncoder.setTexture(tex[0], index: 0)
         computeEncoder.setTexture(tex[1], index: 1)
         computeEncoder.setTexture(randomTexture, index: 2)
+        computeEncoder.setTexture(bounceVisTex, index: 3)
         
-        var uniforms = Uniforms(frameIndex: frameIndex)
+        var uniforms = Uniforms(frameIndex: frameIndex, maxBounces: UInt32(maxBounces), visualiseBounces: visualiseBounces ? 1 : 0)
         computeEncoder.setBytes(&uniforms, length: MemoryLayout<Uniforms>.size, index: 0)
         
         let threadsPerThreadgroup = MTLSizeMake(8, 8, 1);
@@ -88,9 +104,18 @@ class Renderer : NSObject, MTKViewDelegate {
         computeEncoder.endEncoding()
         
         let renderEncoder = cmdBuffer.makeRenderCommandEncoder(descriptor: renderPassDescriptor)!
-        renderEncoder.setRenderPipelineState(copyPipe)
-        renderEncoder.setFragmentTexture(tex[0], index: 0)
-        renderEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
+        if visualiseBounces {
+            renderEncoder.setRenderPipelineState(bounceVisPipe)
+            renderEncoder.setFragmentTexture(bounceVisTex, index: 0)
+            renderEncoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.size, index: 0)
+            renderEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
+        }
+        else {
+            renderEncoder.setRenderPipelineState(copyPipe)
+            renderEncoder.setFragmentTexture(tex[0], index: 0)
+            renderEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
+        }
+        
         renderEncoder.endEncoding()
         
         let drawable = view.currentDrawable!

@@ -12,6 +12,8 @@
 
 struct Uniforms {
     unsigned int frameIndex;
+    unsigned int maxBounces;
+    int visualiseBounces; // No bool in C so can't use in bridging header?
 };
 
 #endif /* ShaderTypes_h */

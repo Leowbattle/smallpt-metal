@@ -145,7 +145,8 @@ kernel void rt_main(uint2 xy [[thread_position_in_grid]],
                     constant Uniforms& uniforms [[buffer(0)]],
                     texture2d<float, access::write> tex [[texture(0)]],
                     texture2d<float> prevTex [[texture(1)]],
-                    texture2d<unsigned int> randomTex [[texture(2)]]) {
+                    texture2d<unsigned int> randomTex [[texture(2)]],
+                    texture2d<float, access::read_write> bounceVisTex [[texture(3)]]) {
     uint width = tex.get_width();
     uint height = tex.get_height();
     float aspect_ratio = (float)width / (float)height;
@@ -176,7 +177,8 @@ kernel void rt_main(uint2 xy [[thread_position_in_grid]],
     ray.direction = forward + uv.x * aspect_ratio * right + uv.y * up;
     
     float3 color = float3(1);
-    for (int bounce = 0; bounce < 3; bounce++) {
+    int bounce;
+    for (bounce = 0; bounce < uniforms.maxBounces; bounce++) {
         RayHit hit = raytrace(ray);
         if (hit.id == -1) {
             color *= sky_color(ray);
@@ -196,6 +198,14 @@ kernel void rt_main(uint2 xy [[thread_position_in_grid]],
         
         ray.origin = p + n * 1e-3f;
         ray.direction = worldSpaceSampleDirection;
+    }
+    
+    if (uniforms.visualiseBounces) {
+        float prevBounces = bounceVisTex.read(xy).r;
+        prevBounces *= uniforms.frameIndex;
+        
+        float bouncesf = ((float)bounce + prevBounces) / (uniforms.frameIndex + 1);
+        bounceVisTex.write(bouncesf, xy);
     }
     
     // Average this frame's sample with all of the previous frames.
@@ -237,4 +247,15 @@ fragment float4 copyFragment(VertexOut in [[stage_in]],
     constexpr sampler sam(min_filter::nearest, mag_filter::nearest, mip_filter::none);
     float3 color = tex.sample(sam, in.uv).xyz;
     return float4(color, 1.0f);
+}
+
+#include "cmap.h"
+
+fragment float4 visualiseBounces(VertexOut in [[stage_in]],
+                                 constant Uniforms& uniforms [[buffer(0)]],
+                                 texture2d<float> bounceVisTex [[texture(0)]]) {
+    constexpr sampler textureSampler (mag_filter::nearest,
+                                      min_filter::nearest);
+    float bounces = bounceVisTex.sample(textureSampler, in.uv).r;
+    return float4(viridis(bounces / uniforms.maxBounces), 1.0f);
 }

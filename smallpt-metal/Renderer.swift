@@ -20,6 +20,7 @@ class Renderer : NSObject, MTKViewDelegate {
     var frameIndex: UInt32 = 0
     var maxBounces = 3
     var visualiseBounces = false
+    var reflectance: Float = 0.5
     
     var bounceVisPipe: MTLRenderPipelineState!
     var bounceVisTex: MTLTexture!
@@ -93,7 +94,7 @@ class Renderer : NSObject, MTKViewDelegate {
         computeEncoder.setTexture(randomTexture, index: 2)
         computeEncoder.setTexture(bounceVisTex, index: 3)
         
-        var uniforms = Uniforms(frameIndex: frameIndex, maxBounces: UInt32(maxBounces), visualiseBounces: visualiseBounces ? 1 : 0)
+        var uniforms = Uniforms(frameIndex: frameIndex, maxBounces: UInt32(maxBounces), visualiseBounces: visualiseBounces ? 1 : 0, reflectance: reflectance)
         computeEncoder.setBytes(&uniforms, length: MemoryLayout<Uniforms>.size, index: 0)
         
         let threadsPerThreadgroup = MTLSizeMake(8, 8, 1);

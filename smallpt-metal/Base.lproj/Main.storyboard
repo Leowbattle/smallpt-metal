@@ -710,14 +710,14 @@
                         <autoresizingMask key="autoresizingMask"/>
                         <subviews>
                             <box wantsLayer="YES" fixedFrame="YES" titlePosition="noTitle" translatesAutoresizingMaskIntoConstraints="NO" id="hhg-8i-xDs">
-                                <rect key="frame" x="17" y="136" width="177" height="116"/>
+                                <rect key="frame" x="17" y="16" width="177" height="236"/>
                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                 <view key="contentView" id="K3Y-w7-yj7">
-                                    <rect key="frame" x="4" y="5" width="169" height="108"/>
+                                    <rect key="frame" x="4" y="5" width="169" height="228"/>
                                     <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                                     <subviews>
                                         <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="vhY-sG-C2x">
-                                            <rect key="frame" x="-2" y="92" width="112" height="16"/>
+                                            <rect key="frame" x="-2" y="212" width="112" height="16"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <textFieldCell key="cell" lineBreakMode="clipping" title="Label" id="D68-xJ-oIH">
                                                 <font key="font" usesAppearanceFont="YES"/>
@@ -726,7 +726,7 @@
                                             </textFieldCell>
                                         </textField>
                                         <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="B0u-5N-Egx">
-                                            <rect key="frame" x="-2" y="72" width="86" height="16"/>
+                                            <rect key="frame" x="-2" y="192" width="173" height="16"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <textFieldCell key="cell" lineBreakMode="clipping" title="Max Bounces" id="cHD-6c-baa">
                                                 <font key="font" metaFont="system"/>
@@ -735,17 +735,36 @@
                                             </textFieldCell>
                                         </textField>
                                         <slider verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="MkR-ld-CMu">
-                                            <rect key="frame" x="-2" y="38" width="96" height="28"/>
+                                            <rect key="frame" x="-2" y="158" width="173" height="28"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                            <sliderCell key="cell" state="on" alignment="left" maxValue="8" doubleValue="3.4285714285714284" tickMarkPosition="above" numberOfTickMarks="8" allowsTickMarkValuesOnly="YES" sliderType="linear" id="d4v-zD-2Qu">
+                                            <sliderCell key="cell" continuous="YES" state="on" alignment="left" maxValue="8" doubleValue="3.4285714285714284" tickMarkPosition="above" numberOfTickMarks="8" allowsTickMarkValuesOnly="YES" sliderType="linear" id="d4v-zD-2Qu">
                                                 <font key="font" metaFont="system" size="12"/>
                                             </sliderCell>
                                             <connections>
                                                 <action selector="sliderMoved:" target="XfG-lQ-9wD" id="uFq-qY-Z8d"/>
                                             </connections>
                                         </slider>
+                                        <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="cfS-eC-22s">
+                                            <rect key="frame" x="0.0" y="116" width="171" height="16"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                            <textFieldCell key="cell" lineBreakMode="clipping" title="Reflectance" id="UKx-m8-Rg0">
+                                                <font key="font" metaFont="system"/>
+                                                <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                                <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
+                                            </textFieldCell>
+                                        </textField>
+                                        <slider verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="I7c-l9-XUC">
+                                            <rect key="frame" x="0.0" y="82" width="171" height="28"/>
+                                            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
+                                            <sliderCell key="cell" continuous="YES" state="on" alignment="left" maxValue="1" doubleValue="0.5" tickMarkPosition="above" sliderType="linear" id="huU-Id-xuR">
+                                                <font key="font" metaFont="system" size="12"/>
+                                            </sliderCell>
+                                            <connections>
+                                                <action selector="reflectanceChanged:" target="XfG-lQ-9wD" id="Ldg-pg-bhe"/>
+                                            </connections>
+                                        </slider>
                                         <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="eWm-dh-kk2">
-                                            <rect key="frame" x="-2" y="19" width="136" height="18"/>
+                                            <rect key="frame" x="-2" y="139" width="136" height="18"/>
                                             <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                             <buttonCell key="cell" type="check" title="Visualise Bounces" bezelStyle="regularSquare" imagePosition="left" inset="2" id="qI6-do-lF8">
                                                 <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
@@ -761,8 +780,10 @@
                         </subviews>
                     </view>
                     <connections>
+                        <outlet property="bouncesLabel" destination="B0u-5N-Egx" id="2yF-Nn-Y9d"/>
                         <outlet property="bouncesSlider" destination="MkR-ld-CMu" id="ECC-gY-I8L"/>
                         <outlet property="mtkView" destination="m2S-Jp-Qdl" id="c7B-wb-DRw"/>
+                        <outlet property="reflectanceLabel" destination="cfS-eC-22s" id="KI1-ux-cvv"/>
                         <outlet property="samplesLabel" destination="vhY-sG-C2x" id="0u5-no-Srs"/>
                     </connections>
                 </viewController>

@@ -185,7 +185,7 @@ kernel void rt_main(uint2 xy [[thread_position_in_grid]],
             break;
         }
         
-        color *= 0.5;
+        color *= uniforms.reflectance;
         
         float3 p = ray.at(hit.t);
         float3 n = normalize(p - spheres[hit.id].center);
@@ -197,10 +197,10 @@ kernel void rt_main(uint2 xy [[thread_position_in_grid]],
         worldSpaceSampleDirection = alignHemisphereWithNormal(worldSpaceSampleDirection, n);
         
         ray.origin = p + n * 1e-3f;
-        ray.direction = worldSpaceSampleDirection;
+        ray.direction = n + worldSpaceSampleDirection;
     }
     
-    if (uniforms.visualiseBounces) {
+    if (true) {
         float prevBounces = bounceVisTex.read(xy).r;
         prevBounces *= uniforms.frameIndex;
         
@@ -246,7 +246,7 @@ fragment float4 copyFragment(VertexOut in [[stage_in]],
                              texture2d<float> tex) {
     constexpr sampler sam(min_filter::nearest, mag_filter::nearest, mip_filter::none);
     float3 color = tex.sample(sam, in.uv).xyz;
-    return float4(color, 1.0f);
+    return float4(pow(color, 1/2.2), 1.0f);
 }
 
 #include "cmap.h"

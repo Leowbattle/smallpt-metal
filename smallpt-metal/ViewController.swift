@@ -26,11 +26,13 @@ class ViewController: NSViewController, RendererDelegate {
         
         renderer.delegate = self
         
+        bouncesSlider.minValue = 1
         bouncesSlider.maxValue = 4
-        bouncesSlider.numberOfTickMarks = Int(bouncesSlider.maxValue + 1)
+        bouncesSlider.numberOfTickMarks = Int(bouncesSlider.maxValue)
         bouncesSlider.integerValue = 3
     }
     
+    @IBOutlet weak var bouncesLabel: NSTextField!
     @IBOutlet weak var samplesLabel: NSTextField!
     @IBOutlet weak var bouncesSlider: NSSlider!
     
@@ -39,8 +41,17 @@ class ViewController: NSViewController, RendererDelegate {
     }
     
     @IBAction func sliderMoved(_ sender: Any) {
+        bouncesLabel.stringValue = "Max Bounces: \(bouncesSlider.integerValue - 1)"
+        
         renderer.maxBounces = bouncesSlider.integerValue
         renderer.frameIndex = 0
+    }
+    
+    @IBOutlet weak var reflectanceLabel: NSTextField!
+    @IBAction func reflectanceChanged(_ sender: NSSlider) {
+        renderer.frameIndex = 0
+        renderer.reflectance = sender.floatValue
+        reflectanceLabel.stringValue = "Reflectance: \(sender.floatValue)"
     }
     
     func frameRendered(renderer: Renderer) {

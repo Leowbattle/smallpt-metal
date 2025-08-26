@@ -15,6 +15,9 @@ class Renderer : NSObject, MTKViewDelegate {
     let library: MTLLibrary!
     
     var size: CGSize = CGSize()
+    var frameIndex: UInt32 = 0
+    
+    var randomTexture: MTLTexture!
     
     var tex: MTLTexture!
     var rtPipe: MTLComputePipelineState!
@@ -36,10 +39,22 @@ class Renderer : NSObject, MTKViewDelegate {
     
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
         self.size = size
+        let width = Int(size.width)
+        let height = Int(size.height)
         
-        let texDesc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba32Float, width: Int(size.width), height: Int(size.height), mipmapped: false)
+        print(size)
+        
+        let texDesc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba32Float, width: width, height: height, mipmapped: false)
         texDesc.usage = .shaderRead.union(.shaderWrite)
         tex = device.makeTexture(descriptor: texDesc)
+        
+        texDesc.pixelFormat = .r32Uint
+        texDesc.usage = .shaderRead
+        randomTexture = device.makeTexture(descriptor: texDesc)
+        
+        var randomData: [UInt32] = Array(repeating: 0, count: width * height)
+        fill_random(&randomData, Int32(randomData.count))
+        randomTexture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: randomData, bytesPerRow: width * 4)
     }
     
     func draw(in view: MTKView) {
@@ -52,6 +67,10 @@ class Renderer : NSObject, MTKViewDelegate {
         let computeEncoder = cmdBuffer.makeComputeCommandEncoder()!
         computeEncoder.setComputePipelineState(rtPipe)
         computeEncoder.setTexture(tex, index: 0)
+        computeEncoder.setTexture(randomTexture, index: 1)
+        
+        var uniforms = Uniforms(frameIndex: frameIndex)
+        computeEncoder.setBytes(&uniforms, length: MemoryLayout<Uniforms>.size, index: 0)
         
         let threadsPerThreadgroup = MTLSizeMake(8, 8, 1);
         let threadgroups = MTLSizeMake((Int(size.width)  + threadsPerThreadgroup.width  - 1) / threadsPerThreadgroup.width,
@@ -69,5 +88,7 @@ class Renderer : NSObject, MTKViewDelegate {
         let drawable = view.currentDrawable!
         cmdBuffer.present(drawable)
         cmdBuffer.commit()
+        
+        frameIndex += 1
     }
 }

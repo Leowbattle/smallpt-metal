@@ -90,14 +90,45 @@ enum class MaterialType {
     Metallic
 };
 
+struct DiffuseMaterial {
+    float3 albedo;
+};
+
+struct MetallicMaterial {
+    float3 albedo;
+    float fuzz;
+};
+
+struct Material {
+    static Material Diffuse(float3 albedo) {
+        Material mat;
+        mat.type = MaterialType::Diffuse;
+        mat.diffuse.albedo = albedo;
+        return mat;
+    }
+    
+    static Material Metallic(float3 albedo, float fuzz) {
+        Material mat;
+        mat.type = MaterialType::Metallic;
+        mat.metallic.albedo = albedo;
+        mat.metallic.fuzz = fuzz;
+        return mat;
+    }
+    
+    MaterialType type;
+    union {
+        DiffuseMaterial diffuse;
+        MetallicMaterial metallic;
+    };
+};
+
 struct Sphere {
     float3 center;
     float radius;
     
-    MaterialType mat;
-    float3 albedo;
+    Material mat;
     
-    Sphere(float3 center, float radius, MaterialType mat, float3 albedo) : center(center), radius(radius), mat(mat), albedo(albedo) {}
+    Sphere(float3 center, float radius, Material mat) : center(center), radius(radius), mat(mat) {}
 };
 
 bool ray_sphere(Ray r, Sphere sphere, thread float& t) {
@@ -122,10 +153,10 @@ float3 sky_color(Ray r) {
 
 #define NUM_SPHERES 4
 constant Sphere spheres[NUM_SPHERES] = {
-    Sphere(float3(0, 0, -1.2), 0.5, MaterialType::Diffuse, float3(0.1, 0.2, 0.5)),
-    Sphere(float3(0, -100.5, -1), 100, MaterialType::Diffuse, float3(0.8, 0.8, 0)),
-    Sphere(float3(-1, 0, -1), 0.5, MaterialType::Metallic, float3(0.8, 0.8, 0.8)),
-    Sphere(float3(1, 0, -1), 0.5, MaterialType::Metallic, float3(0.8, 0.6, 0.2)),
+    Sphere(float3(0, 0, -1.2), 0.5, Material::Diffuse(float3(0.1, 0.2, 0.5))),
+    Sphere(float3(0, -100.5, -1), 100, Material::Diffuse(float3(0.8, 0.8, 0))),
+    Sphere(float3(-1, 0, -1), 0.5, Material::Metallic(float3(0.8, 0.8, 0.8), 0.3)),
+    Sphere(float3(1, 0, -1), 0.5, Material::Metallic(float3(0.8, 0.6, 0.2), 0.5)),
 };
 
 struct RayHit {
@@ -199,24 +230,28 @@ kernel void rt_main(uint2 xy [[thread_position_in_grid]],
         
         constant Sphere& sphere = spheres[hit.id];
         
+        r = float2(halton(offset + uniforms.frameIndex, 2 + bounce * 5 + 3),
+                   halton(offset + uniforms.frameIndex, 2 + bounce * 5 + 4));
+        
+        float3 worldSpaceSampleDirection = sampleCosineWeightedHemisphere(r);
+        worldSpaceSampleDirection = alignHemisphereWithNormal(worldSpaceSampleDirection, n);
+        
         float3 attenuation;
-        if (sphere.mat == MaterialType::Diffuse) {
-            r = float2(halton(offset + uniforms.frameIndex, 2 + bounce * 5 + 3),
-                       halton(offset + uniforms.frameIndex, 2 + bounce * 5 + 4));
-            
-            float3 worldSpaceSampleDirection = sampleCosineWeightedHemisphere(r);
-            worldSpaceSampleDirection = alignHemisphereWithNormal(worldSpaceSampleDirection, n);
+        if (sphere.mat.type == MaterialType::Diffuse) {
+            constant DiffuseMaterial& mat = sphere.mat.diffuse;
             
             ray.origin = p + n * 1e-3f;
             ray.direction = n + worldSpaceSampleDirection;
             
-            attenuation = sphere.albedo;
+            attenuation = mat.albedo;
         }
-        else if (sphere.mat == MaterialType::Metallic) {
-            ray.origin = p + n * 1e-3f;
-            ray.direction = reflect(ray.direction, n);
+        else if (sphere.mat.type == MaterialType::Metallic) {
+            constant MetallicMaterial& mat = sphere.mat.metallic;
             
-            attenuation = sphere.albedo;
+            ray.origin = p + n * 1e-3f;
+            ray.direction = reflect(ray.direction, n) + worldSpaceSampleDirection * mat.fuzz;
+            
+            attenuation = mat.albedo;
         }
         
         color *= attenuation;
